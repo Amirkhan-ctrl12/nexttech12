@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="uz">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101012">
+  <meta name="description" content="{{ s.about }}">
+  {% if mode != 'shop' %}
+  <meta name="robots" content="noindex">{% endif %}
+  <title>{{ s.brand }} — {{ s.tagline }}</title>
+  <link rel="icon" href="{{ image_url(s.logo) }}">
+  <link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}">
+  <script defer src="{{ url_for('static',filename='ui.js') }}"></script>
+</head>
+
+<body>
+  {% macro csrf() -%}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {%- endmacro %}
+
+  {% macro editor(p=none) %}
+  <form class="form" method="post" enctype="multipart/form-data"
+    action="{{ url_for('save_product',pid=p.id if p else none) }}">
+    {{ csrf() }}
+    <label>Mahsulot nomi
+      <input name="name" maxlength="100" required value="{{ p.name if p else '' }}">
+    </label>
+    <label>Tavsif
+      <textarea name="description" maxlength="1800" required>{{ p.description if p else '' }}</textarea>
+    </label>
+    <label>Narx · USD
+      <input name="price" type="number" min="0.01" max="10000000" step=".01" required
+        value="{{ '%.2f'|format(p.cents/100) if p else '' }}">
+    </label>
+    {% if p %}<img class="thumb" src="{{ image_url(p.image) }}" alt="Joriy mahsulot rasmi">{% endif %}
+    <label>{{ 'Rasmni almashtirish (ixtiyoriy)' if p else 'Mahsulot rasmi' }}
+      <input name="image" type="file" accept="image/jpeg,image/png,image/webp" {% if not p %}required{% endif %}>
+    </label>
+    <label class="check"><input type="checkbox" name="visible" {% if not p or p.visible %}checked{% endif %}> Katalogda
+      ko‘rsatish</label>
+    <button class="btn light">Saqlash</button>
+  </form>
+  {% endmacro %}
+
+  <div class="dust top" aria-hidden="true"></div>
+  <a class="skip" href="#main">Asosiy qismga o‘tish</a>
+  <header class="nav glass wrap">
+    <a class="brand" href="{{ url_for('home') }}" aria-label="{{ s.brand }} bosh sahifa">
+      <img src="{{ image_url(s.logo) }}" alt="">
+      <strong>{{ s.brand }}</strong>
+    </a>
+    <nav aria-label="Asosiy navigatsiya">
+      {% if mode == 'shop' %}
+      <a href="#catalog">Katalog</a><a href="#about">Do‘kon haqida</a>
+      {% elif mode == 'admin' %}
+      <a href="#products">Mahsulotlar</a><a href="#orders">Buyurtmalar</a>
+      {% endif %}
+    </nav>
+    {% if mode == 'admin' %}
+    <form method="post" action="{{ url_for('logout') }}">{{ csrf() }}
+      <button class="btn small">Chiqish</button>
+    </form>
+    {% else %}
+    <button class="btn small contact-trigger" type="button" data-contact-open>Bog‘lanish <span
+        aria-hidden="true">↗</span></button>
+    {% endif %}
+  </header>
+
+  <main id="main" class="wrap">
+    {% for msg in get_flashed_messages() %}
+    <div role="status" class="notice glass">{{ msg }}</div>
+    {% endfor %}
+
+    {% if mode == 'shop' %}
+    <section class="hero">
+      <div class="intro">
+        <span class="eyebrow"><i></i> XIVA / TECH STORE</span>
+        <h1>{{ s.headline }}</h1>
+        <p>{{ s.about }}</p>
+        <a class="btn light" href="#catalog">Katalogni ko‘rish <span>↓</span></a>
+      </div>
+      <section class="feature glass" aria-label="NEXTTECH brend videosi">
+        <div class="feature-top">
+          <span class="eyebrow">NEXT / BRAND</span>
+          <span aria-hidden="true">↗</span>
+        </div>
+        <div class="stage brand-stage">
+          <video class="brand-video" autoplay muted loop playsinline preload="metadata" poster="{{ image_url(s.logo) }}"
+            aria-label="NEXTTECH logotipi animatsiyasi">
+            <source src="{{ url_for('static', filename='brand-loop.mp4') }}" type="video/mp4">
+            Brauzeringiz ushbu videoni qo‘llab-quvvatlamaydi.
+          </video>
+        </div>
+        <div class="feature-foot">
+          <strong>{{ s.brand }}</strong>
+          <span>TECHNOLOGY STORE</span>
+        </div>
+      </section>
+    </section>
+
+    <section id="catalog" class="section">
+      <div class="section-head reveal">
+        <div><span class="eyebrow">01 / KATALOG</span>
+          <h2>Mahsulotlar</h2>
+        </div><span class="count">{{ '%02d'|format(products|length) }} ta</span>
+      </div>
+      <div class="grid">
+        {% for p in products %}
+        <article id="p{{ p.id }}" class="card glass reveal">
+          <div class="stage"><img loading="lazy" src="{{ image_url(p.image) }}" alt="{{ p.name }}"></div>
+          <div class="card-body">
+            <span class="eyebrow">NEXTTECH / {{ '%03d'|format(p.id) }}</span>
+            <h3>{{ p.name }}</h3>
+            <p>{{ p.description }}</p>
+            <div class="card-foot"><strong>{{ p.cents|money }}</strong>
+              <button class="btn" data-buy="{{ url_for('buy',pid=p.id) }}" data-title="{{ p.name }}"
+                data-price="{{ p.cents|money }}">Buyurtma ↗</button>
+            </div>
+          </div>
+        </article>
+        {% else %}
+        <p>Katalog yangilanmoqda. Mahsulotlar haqida telefon orqali so‘rashingiz mumkin.</p>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section id="about" class="section about glass reveal">
+      <span class="eyebrow">02 / DO‘KON HAQIDA</span>
+      <h2>Sifat, ishonch va zamonaviy texnologiyalar.</h2>
+      <p>{{ s.about }}</p>
+      <div class="info">
+        <div><small>YETKAZIB BERISH</small>
+          <p>{{ s.delivery }}</p>
+        </div>
+        <div><small>MANZIL</small>
+          <p><a href="{{ maps }}" target="_blank" rel="noopener">{{ s.address }} ↗</a></p>
+        </div>
+        <div><small>ALOQA</small>
+          <p><a href="tel:{{ tel(s.phone) }}">{{ s.phone }}</a></p>
+        </div>
+      </div>
+    </section>
+
+    <dialog id="contact-dialog" class="contact-dialog" aria-labelledby="contact-title">
+      <div class="dialog-head"><span class="eyebrow">NEXT / CONNECT</span>
+        <button type="button" class="icon-close" data-contact-close aria-label="Yopish">✕</button>
+      </div>
+      <div class="contact-orb" aria-hidden="true">✦</div>
+      <h2 id="contact-title">Biz bilan bog‘laning</h2>
+      <p class="contact-subtitle">Sizga qulay usulni tanlang. Tez va oson bog‘lanamiz.</p>
+      <div class="contact-options">
+        {% if s.telegram %}
+        <a class="contact-option telegram-option" href="https://t.me/{{ s.telegram|urlencode }}" target="_blank"
+          rel="noopener noreferrer">
+          {% else %}
+          <a class="contact-option telegram-option is-unconfigured" href="https://t.me/" target="_blank"
+            rel="noopener noreferrer" title="Admin panelda Telegram username kiriting">
+            {% endif %}
+            <span class="contact-icon" aria-hidden="true">➤</span>
+            <span class="contact-copy"><strong>Telegram</strong><small>{% if s.telegram %}@{{ s.telegram }}{% else
+                %}Telegram manzili sozlanmagan{% endif %}</small></span>
+            <span class="contact-arrow" aria-hidden="true">↗</span>
+          </a>
+          <a class="contact-option phone-option" href="tel:{{ tel(s.phone) }}">
+            <span class="contact-icon" aria-hidden="true">⌕</span>
+            <span class="contact-copy"><strong>Telefon orqali</strong><small>{{ s.phone }}</small></span>
+            <span class="contact-arrow" aria-hidden="true">↗</span>
+          </a>
+      </div>
+      <p class="contact-hint">Telefon tugmasi qurilmangizdagi qo‘ng‘iroq ilovasini ochadi.</p>
+    </dialog>
+
+    <dialog id="buy-dialog" aria-labelledby="buy-title">
+      <div class="dialog-head"><span class="eyebrow">NEXT / BUYURTMA</span>
+        <button type="button" class="btn small" id="close-dialog" aria-label="Yopish">✕</button>
+      </div>
+      <h2 id="buy-title">Buyurtma</h2>
+      <p id="buy-price"></p>
+      <form id="buy-form" method="post" class="form">
+        {{ csrf() }}
+        <label>Ismingiz<input name="customer" autocomplete="given-name" minlength="2" maxlength="80" required
+            placeholder="Ismingiz"></label>
+        <label>Telefon raqamingiz<input name="phone" type="tel" autocomplete="tel" maxlength="25" required
+            placeholder="+998 90 123 45 67"></label>
+        <p>Buyurtmani tasdiqlash va yetkazish manzilini kelishish uchun sizga qo‘ng‘iroq qilamiz.</p>
+        <button class="btn light">Buyurtmani yuborish ↗</button>
+      </form>
+    </dialog>
+
+    {% elif mode == 'login' %}
+    <section class="panel glass login">
+      <span class="eyebrow">NEXT / PRIVATE</span>
+      <h1>Admin panel</h1>
+      <form class="form" action="{{ url_for('login') }}" method="post">{{ csrf() }}
+        <label>Admin paroli<input type="password" name="password" autocomplete="current-password" required></label>
+        <button class="btn light">Kirish →</button>
+      </form>
+    </section>
+
+    {% elif mode == 'admin' %}
+    <section class="section"><span class="eyebrow">NEXT / CONTROL</span>
+      <h1>Boshqaruv</h1>
+      <p>{{ products|length }} ta mahsulot · {{ orders|length }} ta buyurtma</p>
+      <a href="#settings" class="btn">Do‘kon sozlamalari ↓</a>
+    </section>
+    <section id="products" class="panel glass">
+      <h2>Mahsulotlar</h2>
+      <details>
+        <summary>＋ Yangi mahsulot qo‘shish</summary>{{ editor() }}
+      </details>
+      {% for p in products %}
+      <details>
+        <summary>{{ p.name }} · {{ p.cents|money }} · {{ 'Faol' if p.visible else 'Yashirin' }}</summary>
+        {{ editor(p) }}
+        <form class="delete" method="post" action="{{ url_for('delete_product',pid=p.id) }}">
+          {{ csrf() }}<button class="btn">Mahsulotni o‘chirish</button>
+        </form>
+      </details>
+      {% endfor %}
+    </section>
+    <section id="orders" class="panel glass">
+      <h2>Buyurtmalar</h2>
+      {% for o in orders %}
+      <details>
+        <summary>№{{ o.id }} · {{ o.product }} · {{ o.status }}</summary>
+        <p>{{ o.customer }} · <a href="tel:{{ tel(o.phone) }}">{{ o.phone }}</a></p>
+        <p>{{ o.cents|money }} · {{ o.created }} UTC</p>
+        <form class="form" method="post" action="{{ url_for('order_status',oid=o.id) }}">
+          {{ csrf() }}<label>Holat<select name="status">
+              {% for v in statuses %}<option {% if o.status==v %}selected{% endif %}>{{ v }}</option>{% endfor %}
+            </select></label><button class="btn">Holatni saqlash</button>
+        </form>
+      </details>
+      {% else %}<p>Hozircha buyurtma yo‘q.</p>{% endfor %}
+    </section>
+    <section id="settings" class="panel glass">
+      <h2>Do‘kon sozlamalari</h2>
+      <form class="form" method="post" enctype="multipart/form-data" action="{{ url_for('save_settings') }}">
+        {{ csrf() }}
+        {% for key,label in [('brand','Do‘kon nomi'),('headline','Bosh sarlavha'),
+        ('about','Do‘kon haqida'),('delivery','Yetkazib berish'),('address','Manzil'),
+        ('phone','Telefon'),('telegram','Telegram username (@ belgisiz)'),('tagline','Shior')] %}
+        <label>{{ label }}<textarea name="{{ key }}" {% if key !='telegram' %}required{% endif
+            %}>{{ s[key] }}</textarea></label>
+        {% endfor %}
+        <label>Logoni almashtirish<input type="file" name="logo" accept="image/png,image/jpeg,image/webp"></label>
+        <button class="btn light">Sozlamalarni saqlash</button>
+      </form>
+    </section>
+    {% else %}
+    <section class="panel glass">
+      <h1>So‘rov bajarilmadi</h1>
+      <p>{{ message }}</p>
+      <a class="btn" href="{{ url_for('admin') if session.get('admin') else url_for('home') }}">Qaytish</a>
+    </section>
+    {% endif %}
+  </main>
+  <footer>
+    <div class="dust bottom" aria-hidden="true"></div>
+    <div class="wrap foot"><strong>{{ s.brand }}</strong><span>{{ s.tagline }}</span>
+      <a href="tel:{{ tel(s.phone) }}">{{ s.phone }}</a>
+    </div>
+  </footer>
+</body>
+
+</html>

@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block robots %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+{% block title %}Boshqaruv — {{ s.brand }}{% endblock %}
+{% block body_class %}is-admin{% endblock %}
+{% block nav %}<a href="#orders">Buyurtmalar</a><a href="#products">Mahsulotlar</a><a href="#settings">Sozlamalar</a>{% endblock %}
+{% block actions %}
+<a class="btn glassy" href="{{ url_for('home') }}" target="_blank" rel="noopener">Saytni ochish</a>
+<form method="post" action="{{ url_for('logout') }}">{{ m.csrf() }}<button class="btn">Chiqish</button></form>
+{% endblock %}
+
+{% macro editor(p=none) %}
+<form class="form two" method="post" enctype="multipart/form-data"
+      action="{{ url_for('save_product', pid=p.id if p else none) }}">
+  {{ m.csrf() }}
+  <label>Mahsulot nomi<input name="name" maxlength="100" required value="{{ p.name if p else '' }}"></label>
+  <label><span>Toifa <small class="opt">ixtiyoriy, masalan: Mikrofonlar</small></span>
+    <input name="category" maxlength="40" value="{{ p.category if p else '' }}" list="category-list"></label>
+  <label class="span">Tavsif<textarea name="description" maxlength="1800" required rows="4">{{ p.description if p else '' }}</textarea></label>
+  <label>Narx, USD<input name="price" type="number" inputmode="decimal" min="0.01" max="10000000" step=".01" required value="{{ '%.2f'|format(p.cents/100) if p else '' }}"></label>
+  <label><span>Rasm nisbati <small class="opt">rasm markazda joylanadi</small></span>
+    <select name="ratio">
+      {% for r in ['1:1', '4:5', '3:4', '16:9'] %}<option value="{{ r }}" {% if (p and p.ratio == r) or (not p and r == '3:4') %}selected{% endif %}>{{ r }}{% if r == '1:1' %} · kvadrat{% elif r == '4:5' %} · portret{% elif r == '3:4' %} · portret (standart){% else %} · keng{% endif %}</option>{% endfor %}
+    </select></label>
+  <label>{{ 'Rasmni almashtirish (ixtiyoriy)' if p else 'Mahsulot rasmi' }}
+    <input name="image" type="file" accept="image/jpeg,image/png,image/webp" {% if not p %}required{% endif %}></label>
+  {% if p %}<div class="thumb-frame" data-ratio="{{ p.ratio }}"><img class="thumb" src="{{ image_url(p.image) }}" alt="Joriy rasm"></div>{% endif %}
+  <label class="check span"><input type="checkbox" name="visible" {% if not p or p.visible %}checked{% endif %}> Katalogda ko‘rsatish</label>
+  <button class="btn primary">Saqlash</button>
+</form>
+{% endmacro %}
+
+{% block content %}
+<section class="section admin-head">
+  <h1>Boshqaruv</h1>
+  <div class="stats">
+    <div class="stat glass"><small>Yangi buyurtmalar</small><strong>{{ stats.new }}</strong></div>
+    <div class="stat glass"><small>Barcha buyurtmalar</small><strong>{{ stats.orders }}</strong></div>
+    <div class="stat glass"><small>Yetkazilgan summa</small><strong>{{ stats.revenue|money }}</strong></div>
+    <div class="stat glass"><small>Mahsulotlar</small><strong>{{ products|length }}</strong></div>
+  </div>
+  {% if not s.telegram %}
+  <p class="callout glass">Telegram username kiritilmagan, shuning uchun saytdagi «Bog‘lanish» oynasida Telegram tugmasi ko‘rinmaydi. <a href="#settings">Sozlamalarda kiriting</a>.</p>
+  {% endif %}
+</section>
+
+<section id="orders" class="panel glass">
+  <h2>Buyurtmalar</h2>
+  <div class="chips" role="group" aria-label="Holat bo‘yicha filtr">
+    <a class="chip-btn {{ 'is-on' if not status }}" href="{{ url_for('admin') }}#orders">Hammasi</a>
+    {% for v in statuses %}<a class="chip-btn {{ 'is-on' if status == v }}" href="{{ url_for('admin', status=v) }}#orders">{{ v }} <span class="n">{{ counts.get(v, 0) }}</span></a>{% endfor %}
+  </div>
+  {% for o in orders %}
+  <details class="order">
+    <summary><span class="o-id">№{{ o.id }}</span><span class="o-main">{{ o.customer }}</span>
+      <span class="o-sum">{{ o.cents|money }}</span><span class="badge-st st-{{ o.status|replace(' ', '-')|lower }}">{{ o.status }}</span></summary>
+    <div class="order-body">
+      <dl class="kv">
+        <div><dt>Vaqt</dt><dd>{{ o.created|local }}</dd></div>
+        <div><dt>Telefon</dt><dd><a href="tel:{{ tel(o.phone) }}">{{ o.phone }}</a></dd></div>
+        {% if o.address %}<div><dt>Manzil</dt><dd>{{ o.address }}</dd></div>{% endif %}
+        {% if o.note %}<div><dt>Izoh</dt><dd>{{ o.note }}</dd></div>{% endif %}
+      </dl>
+      <ul class="o-items">
+        {% for it in items.get(o.id, []) %}
+        <li><span>{{ it.name }} × {{ it.qty }}</span><strong>{{ (it.cents * it.qty)|money }}</strong></li>
+        {% else %}<li><span>{{ o.product }}</span><strong>{{ o.cents|money }}</strong></li>{% endfor %}
+      </ul>
+      <form class="inline-form" method="post" action="{{ url_for('order_status', oid=o.id) }}">
+        {{ m.csrf() }}<input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}#orders">
+        <label>Holat<select name="status">
+          {% for v in statuses %}<option {% if o.status == v %}selected{% endif %}>{{ v }}</option>{% endfor %}
+        </select></label>
+        <button class="btn">Holatni saqlash</button>
+      </form>
+    </div>
+  </details>
+  {% else %}<p class="muted pad">{{ 'Bu holatda buyurtma yo‘q.' if status else 'Hozircha buyurtma yo‘q.' }}</p>{% endfor %}
+  {% if pages > 1 %}
+  <nav class="pager" aria-label="Sahifalar">
+    {% if page > 1 %}<a class="btn" href="{{ url_for('admin', status=status or none, page=page-1) }}#orders">{{ m.icon('back') }}Oldingi</a>{% endif %}
+    <span class="muted">{{ page }} / {{ pages }}</span>
+    {% if page < pages %}<a class="btn" href="{{ url_for('admin', status=status or none, page=page+1) }}#orders">Keyingi{{ m.icon('arrow') }}</a>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+
+<section id="products" class="panel glass">
+  <h2>Mahsulotlar</h2>
+  <datalist id="category-list">{% for c in (products|map(attribute='category')|select|unique|list) %}<option value="{{ c }}">{% endfor %}</datalist>
+  <details class="prod add-new"><summary>{{ m.icon('plus') }}<span>Yangi mahsulot qo‘shish</span></summary>{{ editor() }}</details>
+  {% for p in products %}
+  <details class="prod">
+    <summary><img class="thumb sm" src="{{ image_url(p.image) }}" alt="" width="48" height="48">
+      <span class="o-main">{{ p.name }}{% if p.category %}<small class="opt">{{ p.category }}</small>{% endif %}</span>
+      <span class="o-sum">{{ p.cents|money }}</span>
+      <span class="badge-st {{ 'st-yetkazildi' if p.visible else 'st-bekor-qilindi' }}">{{ 'Faol' if p.visible else 'Yashirin' }}</span></summary>
+    {{ editor(p) }}
+    <form class="delete" method="post" action="{{ url_for('delete_product', pid=p.id) }}">
+      {{ m.csrf() }}<button class="btn danger">{{ m.icon('trash') }}Mahsulotni o‘chirish</button>
+    </form>
+  </details>
+  {% endfor %}
+</section>
+
+<section id="settings" class="panel glass">
+  <h2>Do‘kon sozlamalari</h2>
+  <form class="form two" method="post" enctype="multipart/form-data" action="{{ url_for('save_settings') }}">
+    {{ m.csrf() }}
+    <label>Do‘kon nomi<input name="brand" maxlength="200" required value="{{ s.brand }}"></label>
+    <label>Shior<input name="tagline" maxlength="200" required value="{{ s.tagline }}"></label>
+    <label class="span">Bosh sarlavha<input name="headline" maxlength="200" required value="{{ s.headline }}"></label>
+    <label class="span">Do‘kon haqida<textarea name="about" maxlength="1200" required rows="3">{{ s.about }}</textarea></label>
+    <label class="span">Yetkazib berish<input name="delivery" maxlength="200" required value="{{ s.delivery }}"></label>
+    <label>Manzil<input name="address" maxlength="200" required value="{{ s.address }}"></label>
+    <label>Telefon<input name="phone" type="tel" maxlength="25" required value="{{ s.phone }}"></label>
+    <label><span>Telegram username <small class="opt">@ belgisiz</small></span><input name="telegram" maxlength="33" value="{{ s.telegram }}" placeholder="nexttech_support"></label>
+    <label>Logoni almashtirish<input type="file" name="logo" accept="image/png,image/jpeg,image/webp"></label>
+    <button class="btn primary">Sozlamalarni saqlash</button>
+  </form>
+
+  <h3 class="sub">Parolni almashtirish</h3>
+  <form class="form two" method="post" action="{{ url_for('change_password') }}">
+    {{ m.csrf() }}
+    <label class="span">Joriy parol<input type="password" name="current" autocomplete="current-password" required></label>
+    <label><span>Yangi parol <small class="opt">kamida 8 belgi</small></span><input type="password" name="new" minlength="8" autocomplete="new-password" required></label>
+    <label>Yangi parolni takrorlang<input type="password" name="confirm" minlength="8" autocomplete="new-password" required></label>
+    <button class="btn">Parolni almashtirish</button>
+  </form>
+</section>
+{% endblock %}

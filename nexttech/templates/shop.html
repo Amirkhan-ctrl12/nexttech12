@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block nav %}<a href="#catalog">Katalog</a><a href="#about">Do‘kon haqida</a>{% endblock %}
+{% block actions %}{% include '_actions.html' %}{% endblock %}
+{% block og %}
+  <meta property="og:title" content="{{ s.brand }} — {{ s.tagline }}">
+  <meta property="og:description" content="{{ s.about }}">
+  <meta property="og:image" content="{{ image_url(s.logo) }}">
+{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="intro">
+    <span class="pill">{{ m.icon('pin') }}{{ s.address }}</span>
+    <h1>{{ s.headline }}</h1>
+    <p>{{ s.about }}</p>
+    <div class="cta">
+      <a class="btn primary lg" href="#catalog">Katalogni ko‘rish {{ m.icon('down') }}</a>
+      <button class="btn glassy lg" type="button" data-dialog-open="contact-dialog">Bog‘lanish</button>
+    </div>
+  </div>
+  <figure class="feature glass" aria-label="{{ s.brand }} brendi">
+    <div class="lens">
+      {% if has_video %}
+      <video class="brand-video" autoplay muted loop playsinline preload="metadata"
+             poster="{{ image_url(s.logo) }}" aria-label="{{ s.brand }} logotipi animatsiyasi">
+        <source src="{{ url_for('static', filename='brand-loop.mp4') }}" type="video/mp4">
+      </video>
+      {% else %}
+      <img class="brand-mark" src="{{ image_url(s.logo) }}" alt="{{ s.brand }} logotipi">
+      {% endif %}
+    </div>
+    <figcaption><strong>{{ s.brand }}</strong><span>{{ s.tagline }}</span></figcaption>
+  </figure>
+</section>
+
+<section id="catalog" class="section">
+  <div class="section-head">
+    <div><h2>Mahsulotlar</h2><p class="muted" data-result-count aria-live="polite">{{ products|length }} ta mahsulot</p></div>
+  </div>
+
+  {% if products %}
+  <div class="toolbar" data-toolbar>
+    <label class="search">
+      <span class="sr">Mahsulot qidirish</span>
+      {{ m.icon('search') }}
+      <input type="search" data-search placeholder="Mahsulot qidirish" autocomplete="off" maxlength="60">
+      <div class="search-suggest" data-search-suggest role="listbox" aria-label="Qidiruv takliflari" hidden></div>
+    </label>
+    {% if products|length > 1 %}
+    <div class="sort" data-sort-wrap>
+      <span class="sr" id="sort-label">Mahsulotlarni saralash</span>
+      <button class="sort-trigger" type="button" data-sort-trigger aria-haspopup="listbox"
+              aria-expanded="false" aria-labelledby="sort-label sort-current">
+        <span class="sort-caption">Saralash</span>
+        <strong id="sort-current" data-sort-current>Yangilari avval</strong>
+        <span class="sort-chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div class="sort-menu glass" data-sort-menu role="listbox" aria-labelledby="sort-label" hidden>
+        <button type="button" role="option" aria-selected="true" data-sort-option="new"><span>Yangilari avval</span><i>✓</i></button>
+        <button type="button" role="option" aria-selected="false" data-sort-option="cheap"><span>Avval arzonlari</span><i>✓</i></button>
+        <button type="button" role="option" aria-selected="false" data-sort-option="expensive"><span>Avval qimmatlari</span><i>✓</i></button>
+        <button type="button" role="option" aria-selected="false" data-sort-option="name"><span>Nomi bo‘yicha</span><i>✓</i></button>
+      </div>
+      <input type="hidden" data-sort value="new">
+    </div>
+    {% endif %}
+  </div>
+  {% if categories %}
+  <div class="chips" role="group" aria-label="Toifalar">
+    <button class="chip-btn is-on" type="button" data-cat="" aria-pressed="true">Hammasi</button>
+    {% for c in categories %}<button class="chip-btn" type="button" data-cat="{{ c }}" aria-pressed="false">{{ c }}</button>{% endfor %}
+  </div>
+  {% endif %}
+  {% endif %}
+
+  <div class="grid" data-grid>
+  {% for p in products %}
+    <article class="card glass" data-card data-order="{{ loop.index }}" data-cat="{{ p.category }}"
+             data-price="{{ p.cents }}" data-name="{{ p.name|lower }}"
+             data-text="{{ (p.name ~ ' ' ~ p.description ~ ' ' ~ p.category)|lower }}">
+      <a class="card-media" href="{{ url_for('product', pid=p.id) }}" tabindex="-1" aria-hidden="true" data-ratio="{{ p.ratio }}">
+        <img loading="lazy" decoding="async" src="{{ image_url(p.image) }}" alt="">
+      </a>
+      <div class="card-body">
+        {% if p.category %}<span class="chip">{{ p.category }}</span>{% endif %}
+        <h3><a class="stretch" href="{{ url_for('product', pid=p.id) }}">{{ p.name }}</a></h3>
+        <p class="clamp">{{ p.description }}</p>
+        <div class="card-foot">
+          <strong class="price">{{ p.cents|money }}</strong>
+          <div class="card-actions">
+            <button class="btn primary add" type="button" data-add="{{ p.id }}"
+                    aria-label="{{ p.name }} — savatga qo‘shish">{{ m.icon('plus') }}<span class="label">Savatga</span></button>
+            <button class="icon-btn wish" type="button" data-wish="{{ p.id }}" aria-pressed="false" aria-label="Sevimlilarga qo'shish">
+              {{ m.icon('plus') }}<span class="wish-label">Sevimlilar</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </article>
+  {% endfor %}
+  </div>
+
+  <div class="empty glass" data-empty {% if products %}hidden{% endif %}>
+    <span class="empty-orb">{{ m.icon('search') }}</span>
+    {% if products %}
+    <strong>Hech narsa topilmadi</strong>
+    <p>Boshqa so‘z bilan qidiring yoki filtrlarni tozalang.</p>
+    <button class="btn" type="button" data-reset>Filtrlarni tozalash</button>
+    {% else %}
+    <strong>Katalog yangilanmoqda</strong>
+    <p>Mahsulotlar haqida telefon orqali so‘rashingiz mumkin: <a href="tel:{{ tel(s.phone) }}">{{ s.phone }}</a></p>
+    {% endif %}
+  </div>
+</section>
+
+<section id="about" class="section about glass">
+  <h2>Sifat, ishonch va zamonaviy texnologiyalar.</h2>
+  <p>{{ s.about }}</p>
+  <div class="info">
+    <div>{{ m.icon('truck') }}<small>Yetkazib berish</small><p>{{ s.delivery }}</p></div>
+    <div>{{ m.icon('pin') }}<small>Manzil</small><p><a href="{{ maps }}" target="_blank" rel="noopener noreferrer">{{ s.address }}</a></p></div>
+    <div>{{ m.icon('phone') }}<small>Aloqa</small><p><a href="tel:{{ tel(s.phone) }}">{{ s.phone }}</a></p></div>
+  </div>
+</section>
+{% endblock %}
+
+{% block dialogs %}{% include '_contact.html' %}{% include '_cart.html' %}{% include '_cart_tpl.html' %}{% endblock %}
+{% block scripts %}<script defer src="{{ static_v('shop.js') }}"></script>{% endblock %}

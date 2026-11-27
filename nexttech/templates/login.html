@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block robots %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+{% block title %}Admin panel — {{ s.brand }}{% endblock %}
+{% block content %}
+<section class="panel glass login">
+  <h1>Admin panel</h1>
+  <p class="muted">Do‘kon boshqaruviga kirish uchun parolni kiriting.</p>
+  <form class="form" action="{{ url_for('login') }}" method="post">{{ m.csrf() }}
+    <label>Admin paroli<input type="password" name="password" autocomplete="current-password" required autofocus></label>
+    <button class="btn primary wide">Kirish</button>
+  </form>
+</section>
+{% endblock %}

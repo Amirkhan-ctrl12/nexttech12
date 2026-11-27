@@ -1,0 +1,18 @@
+NEXTTECH — VIDEO O'RNATISH
+
+1. Tayyorlagan logotip videongizni MP4 formatida saqlang.
+2. Fayl nomini aynan: brand-loop.mp4 qiling.
+3. Uni ushbu papkaga joylashtiring: nexttech/static/brand-loop.mp4
+4. Brauzerda Ctrl+F5 bosing.
+
+Video xususiyatlari:
+- Avtomatik boshlanadi, ovozsiz ishlaydi va tugagach qayta boshlanadi.
+- object-fit: contain videoning asl nisbatini saqlaydi: video cho'zilmaydi va kesilmaydi.
+- Video manbasi 16:9 bo'lsa, 4:3 ramkada yonlarda bo'sh joy qolishi mumkin. Bu tasvirni buzmaslik uchun.
+- Tavsiya: MP4 (H.264), 1920x1080 yoki 1280x720.
+
+Video qo'shilmaguncha logo poster sifatida ko'rinadi.
+
+Matn ustiga bosganda yozish kursori paydo bo'lsa, Chrome'da F7 tugmasini bosing
+va Caret browsing funksiyasini o'chiring. Sahifadagi sarlavha va matnlar oddiy
+HTML matnlaridir; faqat formadagi input/textarea maydonlari tahrirlanadi.

@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block title %}So‘rov bajarilmadi — {{ s.brand }}{% endblock %}
+{% block content %}
+<section class="panel glass login">
+  <span class="code">{{ code }}</span>
+  <h1>So‘rov bajarilmadi</h1>
+  <p>{{ message }}</p>
+  <p><a class="btn primary" href="{{ url_for('admin') if is_admin else url_for('home') }}">{{ m.icon('back') }}Qaytish</a></p>
+</section>
+{% endblock %}
